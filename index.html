@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3864">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Stock Keeper</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f3f4f6;color:#111;padding-bottom:74px}
+header{background:#1F3864;color:#fff;padding:10px 14px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:17px}header small{opacity:.85;font-size:12px}
+.hb{border:1px solid #fff;background:none;color:#fff;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:bold}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ccc;z-index:5}
+nav button{flex:1;padding:14px 0;border:0;background:none;font-size:12px;font-weight:bold;color:#555}
+nav button.on{color:#1F3864;border-top:3px solid #1F3864}
+main{padding:10px;max-width:760px;margin:0 auto}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font-weight:bold;font-size:15px}.bal{font-size:22px;font-weight:bold}
+.sub{color:#555;font-size:12px;margin-top:2px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;background:#d1fae5;color:#065f46}
+.chip.LOW{background:#fef3c7;color:#92400e}.chip.OUT,.chip.Expired{background:#fecaca;color:#991b1b}
+.chip.CHECK{background:#fdba74;color:#7c2d12}.chip.Costtoconfirm{background:#dbeafe;color:#1e40af}.chip.Expiresdays{background:#fde68a;color:#78350f}
+button.b{border:0;border-radius:8px;padding:11px 12px;font-size:14px;font-weight:bold;color:#fff;background:#1F3864}
+button.g{background:#15803d}button.r{background:#b91c1c}button.x{background:#6b7280}
+.acts{display:flex;gap:6px;margin-top:10px}.acts .b{flex:1}
+input,select{width:100%;padding:11px;font-size:16px;border:1px solid #bbb;border-radius:8px;margin:4px 0 10px;background:#fff}
+label{font-size:12px;font-weight:bold;color:#444}
+dialog{border:0;border-radius:12px;padding:16px;width:92%;max-width:420px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.fab{position:fixed;right:16px;bottom:84px;width:56px;height:56px;border-radius:50%;font-size:30px;border:0;background:#15803d;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:6}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee}.kv:last-child{border:0}.kv b{font-size:15px;text-align:right}
+h3{margin:4px 0 8px;font-size:14px;color:#1F3864}
+.warn{background:#fef3c7;color:#92400e;padding:8px;border-radius:8px;font-size:12px;margin:10px}
+.hide{display:none}
+.chips{display:flex;gap:6px;margin-bottom:10px}.chips button{flex:1;padding:9px;border:1px solid #1F3864;background:#fff;color:#1F3864;border-radius:8px;font-weight:bold}.chips button.on{background:#1F3864;color:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.seg button{padding:11px 4px;border:2px solid #1F3864;background:#fff;color:#1F3864;border-radius:8px;font-weight:bold;font-size:13px}.seg button.on{background:#1F3864;color:#fff}
+.qrow{display:flex;gap:6px;align-items:center}.qrow input{text-align:center;margin:4px 0}.qrow .b{width:52px}
+.tot{font-weight:bold;font-size:15px;margin:2px 0 6px}
+.good{color:#15803d}.bad{color:#b91c1c}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none}
+#toast.on{opacity:.92}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:5px 4px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}
+@media print{header,nav,.fab,.noprint{display:none!important}body{background:#fff;padding:0}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}}
+</style></head><body>
+<header><div><h1 id="hT">Stock Keeper</h1><small id="hS"></small></div><div><button class="hb" id="helpBtn">?</button> <button class="hb" id="modeBtn">Owner</button></div></header>
+<div id="warn" class="warn hide">Storage is blocked in this browser: data will be lost when you close it. Install the app from its web link and back up often.</div>
+<main id="main"></main>
+<nav id="nav"></nav><div id="toast"></div>
+
+<dialog id="dRec"><h3 id="rTitle"></h3><div id="rBal" class="sub"></div><div class="seg" id="rSeg"></div>
+ <label>Quantity</label><div class="qrow"><button class="b x" id="rMinus">-</button><input id="rQty" type="number" min="1" value="1" inputmode="numeric"><button class="b x" id="rPlus">+</button></div>
+ <div id="rPW"><label>Selling price each ($)</label><input id="rPrice" type="number" step="0.01" min="0" inputmode="decimal"></div>
+ <label>Note (optional)</label><input id="rNote" placeholder="e.g. supplier, customer, reason">
+ <div id="rTot" class="tot"></div>
+ <div class="acts"><button class="b x" id="rCancel">Cancel</button><button class="b g" id="rOk">Record</button></div></dialog>
+
+<dialog id="dItem"><h3 id="iTitle">Add item</h3>
+ <label>Item name</label><input id="iName">
+ <label>Section</label><select id="iSec"></select>
+ <label>Qty counted (opening stock)</label><input id="iCnt" type="number" min="0" inputmode="numeric" value="0">
+ <label>Unit cost ($) - leave blank if unknown</label><input id="iCost" type="number" min="0" step="0.01" inputmode="decimal">
+ <label>Selling price ($)</label><input id="iPrice" type="number" min="0" step="0.01" inputmode="decimal">
+ <label>Expiry date (optional)</label><input id="iExp" type="date">
+ <div class="acts"><button class="b x" id="iCancel">Cancel</button><button class="b r hide" id="iDel">Delete</button><button class="b g" id="iSave">Save</button></div>
+ <div class="acts"><button class="b hide" id="iNext" style="width:100%">Save and add next</button></div></dialog>
+
+<dialog id="dSetup"><h3>Set up a shop</h3>
+ <label>Shop name</label><input id="sName" placeholder="e.g. Sandra's Beauty - Main Street">
+ <label>Owner PIN (4+ digits, keeps costs and counts private)</label><input id="sPin" type="password" inputmode="numeric">
+ <div class="acts"><button class="b x hide" id="sCancel">Cancel</button><button class="b g" id="sOk">Create shop</button></div>
+ <div id="sRestore"><hr><label>Or restore from a backup file</label><input type="file" id="sFile" accept=".json,application/json"></div></dialog>
+
+<dialog id="dPin"><h3>Owner PIN</h3><input id="pinIn" type="password" inputmode="numeric" placeholder="Enter PIN">
+ <div class="acts"><button class="b x" id="pCancel">Cancel</button><button class="b g" id="pOk">Unlock</button></div></dialog>
+
+<dialog id="dHelp"><h3>How it works</h3><div id="helpTxt" style="font-size:13px;line-height:1.5"></div><div class="acts"><button class="b" id="hClose">Close</button></div></dialog>
+
+<script>
+const KEY="stockkeeper.v2",$=id=>document.getElementById(id);
+const T={SOLD:"Sold",REC:"Received",USED:"Used/Own use",DMG:"Damaged/Expired"},TYPES=[T.SOLD,T.REC,T.USED,T.DMG];
+let DB=null,okStore=true,mode="keeper",tab="sell",Q="",filt="all",showDiff=false,agg=null,R={};
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const addDays=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+const money=n=>(n<0?"-":"")+"$"+Math.abs(n).toFixed(2);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))|0;return String(h)};
+const shop=()=>DB.shops[DB.cur];
+function load(){try{const r=localStorage.getItem(KEY);if(r)DB=JSON.parse(r)}catch(e){okStore=false}if(!DB||!DB.shops)DB={cur:null,shops:{}}}
+function save(){agg=null;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){okStore=false}$("warn").classList.toggle("hide",okStore)}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1600)}
+function newShop(name,pin){return{id:uid(),name,pin:hash(pin),low:3,periodStart:today(),recountDate:"",sections:["Hair","Skincare","Makeup","Fragrance","Tools & Accessories","Other"],items:[],moves:[],cash:[],history:[]}}
+
+/* ---- calculations (same rules as the Excel workbook) ---- */
+function A(it){if(!agg){agg={};for(const m of shop().moves){const a=agg[m.item]||(agg[m.item]={});a[m.type]=(a[m.type]||0)+m.qty}}return agg[it.id]||{}}
+const g=(it,t)=>A(it)[t]||0;
+const bal=it=>it.counted+g(it,T.REC)-g(it,T.SOLD)-g(it,T.USED)-g(it,T.DMG);
+const hasCost=it=>!(it.cost===null||it.cost===""||it.cost===undefined);
+const cst=it=>hasCost(it)?+it.cost:0;
+const hasRc=it=>it.recount!==null&&it.recount!==undefined&&it.recount!=="";
+function status(it){const b=bal(it);if(b<0)return"CHECK";if(b===0)return"OUT";if(b<=shop().low)return"LOW";const t=today();if(it.expiry&&it.expiry<t)return"Expired";if(it.expiry&&it.expiry<=addDays(t,90))return"Expires <90 days";if(!hasCost(it))return"Cost to confirm";return"OK"}
+const chip=st=>`<span class="chip ${st.replace(/[^A-Za-z]/g,"")}">${st}</span>`;
+function report(){const s=shop(),r={n:s.items.length,units:0,vc:0,vs:0,used:0,dmg:0,dmgv:0,sales:0,rc:0,sh:{n:0,q:0,v:0},ov:{n:0,q:0,v:0},st:{},shList:[],valList:[],sec:[],cash:[],cashAcc:0,cashDiff:0};
+ const byDay={};for(const m of s.moves)if(m.type===T.SOLD){const v=m.qty*num(m.price);r.sales+=v;byDay[m.date]=(byDay[m.date]||0)+v}
+ for(const i of s.items){const b=bal(i),c=cst(i);r.units+=b;r.vc+=b*c;r.vs+=b*num(i.price);r.used+=g(i,T.USED);r.dmg+=g(i,T.DMG);r.dmgv+=g(i,T.DMG)*c;
+  if(hasRc(i)){r.rc++;const d=b-i.recount;if(d>0){r.sh.n++;r.sh.q+=d;r.sh.v+=d*c;if(d*c>0)r.shList.push({i,d,v:d*c})}else if(d<0){r.ov.n++;r.ov.q-=d;r.ov.v-=d*c}}
+  const st=status(i);r.st[st]=(r.st[st]||0)+1;r.valList.push({i,b,v:b*c})}
+ r.shList.sort((a,b)=>b.v-a.v);r.valList.sort((a,b)=>b.v-a.v);
+ r.net=r.sh.v-r.ov.v;r.pct=r.vc?r.net/r.vc:0;r.profit=r.vs-r.vc;r.margin=r.vs?r.profit/r.vs:0;
+ let ni=0,nc=0,ns=0;for(const sec of s.sections){const its=s.items.filter(i=>i.section===sec);let c=0,p=0;its.forEach(i=>{c+=bal(i)*cst(i);p+=bal(i)*num(i.price)});r.sec.push({sec,n:its.length,c,p});ni+=its.length;nc+=c;ns+=p}
+ if(r.n-ni>0||Math.abs(r.vc-nc)>0.001)r.sec.push({sec:"(No section)",n:r.n-ni,c:r.vc-nc,p:r.vs-ns});
+ for(const c of s.cash.slice().sort((a,b)=>b.date.localeCompare(a.date))){const acc=num(c.cash)+num(c.mobile)+num(c.out),rec=byDay[c.date]||0;r.cash.push({d:c.date,acc,rec,diff:acc-rec});r.cashAcc+=acc;r.cashDiff+=acc-rec}
+ return r}
+const dsum=d=>d===0?'<span class="good">Balanced</span>':d<0?`<span class="bad">Short ${money(-d)}</span>`:`<span class="bad">Over ${money(d)}</span>`;
+
+/* ---- csv ---- */
+const csvq=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const toCSV=rows=>"\ufeff"+rows.map(r=>r.map(csvq).join(",")).join("\r\n");
+function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/csv"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function parseCSV(text){text=text.replace(/^\ufeff/,"");const f=text.split(/\r?\n/)[0]||"",d=f.split(";").length>f.split(",").length?";":",";const rows=[];let row=[],cur="",q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===d){row.push(cur);cur=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cur);rows.push(row);row=[];cur=""}else cur+=c}
+ if(cur!==""||row.length){row.push(cur);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==""))}
+function pd(s){s=String(s||"").trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+pad(m[2])+"-"+pad(m[3]);m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);return m?m[3]+"-"+pad(m[2])+"-"+pad(m[1]):""}
+const iName=it=>it.name;
+function exItems(){const s=shop(),rows=[["Item","Section","Qty counted","Unit cost","Selling price","Expiry","Received","Sold","Used/Own use","Damaged/Expired","Balance","Recount","Shortage qty","Shortage value","Value at cost","Value at selling","Status"]];
+ s.items.forEach(i=>{const b=bal(i),d=hasRc(i)?b-i.recount:"";rows.push([i.name,i.section,i.counted,hasCost(i)?i.cost:"",i.price,i.expiry||"",g(i,T.REC),g(i,T.SOLD),g(i,T.USED),g(i,T.DMG),b,hasRc(i)?i.recount:"",d,d===""?"":(d*cst(i)).toFixed(2),(b*cst(i)).toFixed(2),(b*num(i.price)).toFixed(2),status(i)])});
+ dl(slug()+"_items_"+today()+".csv",toCSV(rows))}
+function exMoves(){const s=shop(),nm={};s.items.forEach(i=>nm[i.id]=i.name);const rows=[["Date","Item","Type","Qty","Unit price","Note"]];
+ s.moves.slice().sort((a,b)=>a.ts-b.ts).forEach(m=>rows.push([m.date,nm[m.item]||m.itemName,m.type,m.qty,m.price??"",m.note||""]));dl(slug()+"_movements_"+today()+".csv",toCSV(rows))}
+function exCash(){const rows=[["Date","Cash counted","Mobile money","Paid out of till","Note"]];shop().cash.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(c=>rows.push([c.date,c.cash,c.mobile,c.out,c.note||""]));dl(slug()+"_cashups_"+today()+".csv",toCSV(rows))}
+const slug=()=>shop().name.replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"")||"shop";
+function importItems(text){const rows=parseCSV(text);if(rows.length<2)return alert("No rows found.");const h=rows[0].map(x=>x.toLowerCase().replace(/[^a-z]/g,""));
+ const col=(...n)=>h.findIndex(x=>n.includes(x));const c={n:col("item","name","product","itemname"),s:col("section","category"),q:col("qtycounted","counted","qty","opening","quantity","openingstock"),c:col("unitcost","cost"),p:col("sellingprice","price"),e:col("expiry","expirydate")};
+ if(c.n<0)return alert("Could not find an 'Item' column in that file.");const s=shop();let add=0,upd=0;
+ rows.slice(1).forEach(r=>{const name=(r[c.n]||"").trim();if(!name)return;let it=s.items.find(x=>x.name.toLowerCase()===name.toLowerCase());const isNew=!it;if(isNew){it={id:uid(),name,section:"",counted:0,cost:null,price:0,expiry:"",recount:null};s.items.push(it)}
+  if(c.s>=0&&r[c.s])it.section=r[c.s].trim();if(c.q>=0&&r[c.q]!=="")it.counted=Math.max(0,Math.round(num(r[c.q])));if(c.c>=0)it.cost=(r[c.c]||"").trim()===""?(isNew?null:it.cost):num(r[c.c]);if(c.p>=0&&r[c.p]!=="")it.price=num(r[c.p]);if(c.e>=0&&r[c.e])it.expiry=pd(r[c.e]);isNew?add++:upd++;
+  if(it.section&&!s.sections.includes(it.section))s.sections.push(it.section)});
+ save();render();alert(`Imported: ${add} new, ${upd} updated.`)}
+
+/* ---- views ---- */
+const OWNER_TABS=[["sell","Sell"],["today","Today"],["items","Items"],["count","Count"],["rep","Reports"],["data","Data"]],KEEP_TABS=[["sell","Sell"],["today","Today"]];
+function go(t){tab=t;Q="";filt="all";render()}
+function render(){
+ if(!DB.cur){$("hT").textContent="Stock Keeper";$("hS").textContent="";$("main").innerHTML="";$("nav").innerHTML="";openSetup(true);return}
+ const s=shop();$("hT").textContent=s.name;$("hS").textContent=mode==="owner"?"Owner mode":"Shopkeeper mode";$("modeBtn").textContent=mode==="owner"?"Lock":"Owner";
+ const tabs=mode==="owner"?OWNER_TABS:KEEP_TABS;if(!tabs.some(t=>t[0]===tab))tab="sell";
+ $("nav").innerHTML=tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?"on":""}">${t[1]}</button>`).join("");
+ ({sell:vSell,today:vToday,items:vItems,count:vCount,rep:vRep,data:vData})[tab]();}
+const search=ph=>`<input id="q" class="noprint" placeholder="${ph}" value="${esc(Q)}">`;
+const match=i=>i.name.toLowerCase().includes(Q.toLowerCase());
+function vSell(){$("main").innerHTML=search("Search item...")+`<div class="chips"><button data-f="all" class="${filt==="all"?"on":""}">All</button><button data-f="low" class="${filt==="low"?"on":""}">Low / Out</button></div><div id="list"></div>`;fillSell()}
+function fillSell(){const its=shop().items.filter(match).filter(i=>filt==="all"||["LOW","OUT","CHECK"].includes(status(i)));
+ $("list").innerHTML=its.length?its.map(i=>{const st=status(i);return`<div class="card" data-act="rec" data-id="${i.id}"><div class="row"><div><div class="name">${esc(i.name)}</div><div class="sub">${esc(i.section||"")} &middot; Price ${money(num(i.price))}</div></div><div style="text-align:right"><div class="bal">${bal(i)}</div>${chip(st)}</div></div></div>`}).join(""):`<div class="card sub">${shop().items.length?"No items match.":"No items yet. The owner adds items in Owner mode."}</div>`}
+function vToday(){const s=shop(),t=today(),mv=s.moves.filter(m=>m.date===t).sort((a,b)=>b.ts-a.ts),nm={};s.items.forEach(i=>nm[i.id]=i.name);
+ const sales=mv.filter(m=>m.type===T.SOLD).reduce((a,m)=>a+m.qty*num(m.price),0),c=s.cash.find(x=>x.date===t)||{};
+ $("main").innerHTML=`<div class="card"><h3>Today ${t}</h3><div class="kv"><span>Sales recorded</span><b>${money(sales)}</b></div></div>
+ <div class="card"><h3>Daily cash-up</h3><label>Cash counted in till ($)</label><input id="cuC" type="number" step="0.01" inputmode="decimal" value="${c.cash??""}">
+ <label>Mobile money received ($)</label><input id="cuM" type="number" step="0.01" inputmode="decimal" value="${c.mobile??""}">
+ <label>Paid out of till today (expenses, supplier) ($)</label><input id="cuO" type="number" step="0.01" inputmode="decimal" value="${c.out??""}">
+ <label>Note (optional)</label><input id="cuN" value="${esc(c.note||"")}"><div class="tot" id="cuD"></div><button class="b g" style="width:100%" data-act="cash">Save cash-up</button></div>
+ <div class="card"><h3>Recorded today (${mv.length})</h3>${mv.length?mv.map(m=>`<div class="kv"><span>${new Date(m.ts).toTimeString().slice(0,5)} ${esc(nm[m.item]||m.itemName)}<br><span class="sub">${m.type} x ${m.qty}${m.type===T.SOLD?" @ "+money(num(m.price)):""}${m.note?" - "+esc(m.note):""}</span></span><button class="b r" style="padding:6px 10px" data-act="undo" data-id="${m.id}">Undo</button></div>`).join(""):'<div class="sub">Nothing recorded yet.</div>'}</div>`;cuCalc()}
+function cuCalc(){if(!$("cuD"))return;const sales=shop().moves.filter(m=>m.date===today()&&m.type===T.SOLD).reduce((a,m)=>a+m.qty*num(m.price),0);const acc=num($("cuC").value)+num($("cuM").value)+num($("cuO").value);$("cuD").innerHTML=`Accounted ${money(acc)} vs sales ${money(sales)}: ${dsum(Math.round((acc-sales)*100)/100)}`}
+function vItems(){$("main").innerHTML=search("Search item...")+`<div id="list"></div><button class="fab" data-act="addItem">+</button>`;fillItems()}
+function fillItems(){const s=shop(),its=s.items.filter(match);$("list").innerHTML=`<div class="sub" style="margin:0 0 8px">${s.items.length} items</div>`+(its.length?its.map(i=>`<div class="card"><div class="row"><div><div class="name">${esc(i.name)}</div><div class="sub">${esc(i.section||"No section")} &middot; Opening ${i.counted} &middot; Cost ${hasCost(i)?money(+i.cost):"?"} &middot; Price ${money(num(i.price))}${i.expiry?" &middot; Exp "+i.expiry:""}</div></div><button class="b x" data-act="editItem" data-id="${i.id}">Edit</button></div></div>`).join(""):`<div class="card sub">No items yet. Tap + to add your first item, or import a CSV in Data.</div>`)}
+function vCount(){$("main").innerHTML=search("Search item...")+`<div class="card noprint"><div class="row"><div id="prog" class="sub"></div><button class="b x" data-act="diff">${showDiff?"Hide":"Show"} expected and shortage</button></div><div class="sub" style="margin-top:6px">Count each item and type the number. Expected stock stays hidden so the count is honest.</div></div><div id="list"></div>`;fillCount()}
+function fillCount(){const s=shop(),its=s.items.filter(match);$("list").innerHTML=its.map(i=>{const b=bal(i);return`<div class="card"><div class="row"><div><div class="name">${esc(i.name)}</div><div class="sub" id="dx${i.id}">${showDiff?dx(i):""}</div></div><input style="width:90px;text-align:center;margin:0" type="number" min="0" inputmode="numeric" data-rc="${i.id}" value="${hasRc(i)?i.recount:""}" placeholder="Count"></div></div>`}).join("");prog()}
+const dx=i=>{const b=bal(i);if(!hasRc(i))return`Expected ${b}`;const d=b-i.recount;return`Expected ${b} &middot; ${d>0?`<span class="bad">Short ${d} (${money(d*cst(i))})</span>`:d<0?`<span class="bad">Over ${-d}</span>`:'<span class="good">Matches</span>'}`};
+function prog(){const s=shop(),n=s.items.filter(hasRc).length;if($("prog"))$("prog").textContent=`Counted ${n} of ${s.items.length}`}
+function vRep(){const s=shop(),r=report(),kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;R=r;
+ $("main").innerHTML=`<div class="card"><h3>${esc(s.name)}</h3><div class="sub">Period start ${s.periodStart||"-"} &middot; Recount ${s.recountDate||"-"}</div><button class="b noprint" style="width:100%;margin-top:8px" data-act="print">Print / Save as PDF</button></div>
+ <div class="card"><h3>Key figures</h3>${kv("Items",r.n)}${kv("Units expected in stock",r.units)}${kv("Stock value at cost",money(r.vc))}${kv("Stock value at selling price",money(r.vs))}${kv("Expected profit if all sold",money(r.profit))}${kv("Expected margin",(r.margin*100).toFixed(1)+"%")}</div>
+ <div class="card"><h3>Sales and cash-up</h3>${kv("Sales recorded this period",money(r.sales))}${kv("Cash-ups: accounted for",money(r.cashAcc))}${kv("Cash-ups: net difference",dsum(Math.round(r.cashDiff*100)/100))}${kv("Used / own use (units)",r.used)}${kv("Damaged / expired (units, at cost)",r.dmg+" ("+money(r.dmgv)+")")}</div>
+ <div class="card"><h3>Shortage result (after recount)</h3>${kv("Items recounted",r.rc+" of "+r.n)}${kv("Items SHORT",r.sh.n+" items, "+r.sh.q+" units, "+money(r.sh.v))}${kv("Items OVER",r.ov.n+" items, "+r.ov.q+" units, "+money(r.ov.v))}${kv("Net shortage value",money(r.net))}${kv("Shortage as % of stock value",(r.pct*100).toFixed(1)+"%")}</div>
+ <div class="card"><h3>Problems to report</h3>${["OUT","LOW","Expired","Expires <90 days","Cost to confirm","CHECK"].map(k=>kv({OUT:"Out of stock",LOW:"Low stock",Expired:"Expired (date passed)","Expires <90 days":"Expiring within 90 days","Cost to confirm":"Cost to confirm",CHECK:"Check records (negative balance)"}[k],r.st[k]||0)).join("")}</div>
+ <div class="card"><h3>By section</h3><table><tr><th>Section</th><th>Items</th><th>Cost</th><th>Selling</th></tr>${r.sec.map(x=>`<tr><td>${esc(x.sec)}</td><td>${x.n}</td><td>${money(x.c)}</td><td>${money(x.p)}</td></tr>`).join("")}</table></div>
+ <div class="card"><h3>Top 5 shortages by value</h3>${r.shList.slice(0,5).map(x=>kv(esc(x.i.name),x.d+" units, "+money(x.v))).join("")||'<div class="sub">None.</div>'}</div>
+ <div class="card"><h3>Top 5 items by stock value</h3>${r.valList.slice(0,5).filter(x=>x.v>0).map(x=>kv(esc(x.i.name),x.b+" units, "+money(x.v))).join("")||'<div class="sub">None.</div>'}</div>
+ <div class="card"><h3>Cash-up history</h3>${r.cash.length?`<table><tr><th>Date</th><th>Recorded</th><th>Accounted</th><th>Diff</th></tr>${r.cash.slice(0,31).map(c=>`<tr><td>${c.d}</td><td>${money(c.rec)}</td><td>${money(c.acc)}</td><td>${money(c.diff)}</td></tr>`).join("")}</table>`:'<div class="sub">No cash-ups saved yet.</div>'}</div>`}
+function vData(){const s=shop(),shops=Object.values(DB.shops);
+ $("main").innerHTML=`<div class="card"><h3>Shop settings</h3><label>Shop name</label><input data-set="name" value="${esc(s.name)}">
+ <label>Warn when balance is at or below</label><input data-set="low" type="number" min="0" value="${s.low}">
+ <label>Period start date</label><input data-set="periodStart" type="date" value="${s.periodStart||""}">
+ <label>Recount date</label><input data-set="recountDate" type="date" value="${s.recountDate||""}">
+ <label>Sections (separate with commas)</label><input data-set="sections" value="${esc(s.sections.join(", "))}">
+ <label>Change owner PIN (leave blank to keep)</label><input data-set="pin" type="password" inputmode="numeric"></div>
+ <div class="card"><h3>Export to Excel (CSV)</h3><div class="sub" style="margin-bottom:8px">Same columns as the Excel workbook: Items go in Stock, Movements in Movements, Cash-ups in Cash-up.</div>
+ <button class="b g" style="width:100%;margin-bottom:8px" data-act="exItems">Items and balances</button><button class="b g" style="width:100%;margin-bottom:8px" data-act="exMoves">Movements (sales, received, etc.)</button><button class="b g" style="width:100%" data-act="exCash">Cash-ups</button></div>
+ <div class="card"><h3>Import items (CSV)</h3><div class="sub">Columns: Item, Section, Qty counted, Unit cost, Selling price, Expiry. Existing names are updated.</div><input type="file" id="impF" accept=".csv,text/csv"></div>
+ <div class="card"><h3>Backup (all shops)</h3><button class="b" style="width:100%;margin-bottom:8px" data-act="bak">Download backup</button><label>Restore from backup</label><input type="file" id="resF" accept=".json,application/json"></div>
+ <div class="card"><h3>Start next period</h3><div class="sub" style="margin-bottom:8px">After the recount is done and reported: downloads a backup, sets opening stock to the recount (or the balance), and clears movements, recounts and cash-ups.</div><button class="b r" style="width:100%" data-act="newPeriod">Start next period</button>
+ ${s.history.length?'<table style="margin-top:10px"><tr><th>Closed</th><th>Stock value</th><th>Net shortage</th><th>Sales</th></tr>'+s.history.map(h=>`<tr><td>${h.end}</td><td>${money(h.vc)}</td><td>${money(h.net)}</td><td>${money(h.sales)}</td></tr>`).join("")+"</table>":""}</div>
+ <div class="card"><h3>Shops</h3><select id="shopSel">${shops.map(x=>`<option value="${x.id}" ${x.id===DB.cur?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+ <button class="b" style="width:100%;margin-bottom:8px" data-act="addShop">Add another shop</button><button class="b r" style="width:100%" data-act="delShop">Delete this shop</button></div>`}
+
+/* ---- dialogs and actions ---- */
+let rec=null,editId=null,pinCb=null;
+function openRec(id){const i=shop().items.find(x=>x.id===id);rec={id,type:T.SOLD};$("rTitle").textContent=i.name;$("rBal").textContent="In stock: "+bal(i)+" - Price "+money(num(i.price));$("rQty").value=1;$("rPrice").value=num(i.price);$("rNote").value="";recUI();$("dRec").showModal()}
+function recUI(){const i=shop().items.find(x=>x.id===rec.id);$("rSeg").innerHTML=TYPES.map(t=>`<button data-ty="${t}" class="${t===rec.type?"on":""}">${t==="Received"?"Received (new stock)":t}</button>`).join("");$("rPW").classList.toggle("hide",rec.type!==T.SOLD);$("rOk").textContent="Record "+rec.type.toLowerCase();const q=Math.max(0,Math.round(num($("rQty").value)));$("rTot").textContent=rec.type===T.SOLD?"Total: "+money(q*num($("rPrice").value)):""}
+function openItem(id){editId=id;const s=shop(),i=id?s.items.find(x=>x.id===id):{name:"",section:"",counted:0,cost:null,price:"",expiry:""};
+ $("iTitle").textContent=id?"Edit item":"Add item";$("iSec").innerHTML='<option value="">(none)</option>'+s.sections.map(x=>`<option ${x===i.section?"selected":""}>${esc(x)}</option>`).join("");
+ $("iName").value=i.name;$("iCnt").value=i.counted;$("iCost").value=hasCost(i)?i.cost:"";$("iPrice").value=i.price;$("iExp").value=i.expiry||"";$("iDel").classList.toggle("hide",!id);$("iNext").classList.toggle("hide",!!id);$("dItem").showModal();if(!id)setTimeout(()=>$("iName").focus(),50)}
+function saveItem(next){const s=shop(),name=$("iName").value.trim();if(!name)return alert("Type the item name.");
+ if(s.items.some(x=>x.name.toLowerCase()===name.toLowerCase()&&x.id!==editId))return alert("An item with this name already exists. Make the name different (e.g. add size or brand).");
+ const rc={name,section:$("iSec").value,counted:Math.max(0,Math.round(num($("iCnt").value))),cost:$("iCost").value===""?null:num($("iCost").value),price:num($("iPrice").value),expiry:$("iExp").value};
+ if(editId)Object.assign(s.items.find(x=>x.id===editId),rc);else s.items.unshift(Object.assign({id:uid(),recount:null},rc));
+ save();$("dItem").close();render();if(next&&!editId){toast("Saved. Add the next item.");openItem(null);$("iSec").value=rc.section}}
+function openSetup(first){$("sName").value="";$("sPin").value="";$("sCancel").classList.toggle("hide",first);$("sRestore").classList.toggle("hide",!first);if(!$("dSetup").open)$("dSetup").showModal()}
+function askPin(cb){pinCb=cb;$("pinIn").value="";$("dPin").showModal();setTimeout(()=>$("pinIn").focus(),50)}
+function newPeriod(){const s=shop();if(!confirm("Start the next period? A backup downloads first. Opening stock becomes the recount (or the balance), and movements, recounts and cash-ups are cleared."))return;
+ const r=report();bakDownload("period_closed_"+today());s.history.push({end:today(),vc:r.vc,net:r.net,sales:r.sales});
+ s.items.forEach(i=>{i.counted=Math.max(0,hasRc(i)?Math.round(i.recount):bal(i));i.recount=null});s.moves=[];s.cash=[];s.periodStart=today();s.recountDate="";save();render();toast("New period started")}
+function bakDownload(n){dl((n||"stock_backup_"+today())+".json",JSON.stringify(DB),"application/json")}
+function act(a,id){
+ if(a==="rec")openRec(id);else if(a==="addItem")openItem(null);else if(a==="editItem")openItem(id);
+ else if(a==="undo"){if(confirm("Undo this entry?")){const s=shop();s.moves=s.moves.filter(m=>m.id!==id);save();render();toast("Removed")}}
+ else if(a==="cash"){const s=shop(),t=today();let c=s.cash.find(x=>x.date===t);if(!c){c={date:t};s.cash.push(c)}c.cash=num($("cuC").value);c.mobile=num($("cuM").value);c.out=num($("cuO").value);c.note=$("cuN").value.trim();save();toast("Cash-up saved")}
+ else if(a==="diff"){showDiff=!showDiff;vCount()}
+ else if(a==="print")window.print();
+ else if(a==="exItems")exItems();else if(a==="exMoves")exMoves();else if(a==="exCash")exCash();else if(a==="bak")bakDownload();
+ else if(a==="newPeriod")newPeriod();else if(a==="addShop")openSetup(false);
+ else if(a==="delShop"){if(confirm("Delete this shop and ALL its data?")&&confirm("Really delete? Download a backup first if unsure.")){delete DB.shops[DB.cur];DB.cur=Object.keys(DB.shops)[0]||null;mode="keeper";save();render()}}}
+
+$("main").onclick=e=>{const f=e.target.closest("[data-f]");if(f){filt=f.dataset.f;vSell();return}const b=e.target.closest("[data-act]");if(b)act(b.dataset.act,b.dataset.id)};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.t)};
+$("main").oninput=e=>{const t=e.target;if(t.id==="q"){Q=t.value;({sell:fillSell,items:fillItems,count:fillCount})[tab]()}else if(["cuC","cuM","cuO"].includes(t.id))cuCalc()};
+$("main").onchange=e=>{const t=e.target,s=shop();
+ if(t.dataset.rc){const i=s.items.find(x=>x.id===t.dataset.rc);i.recount=t.value===""?null:Math.max(0,Math.round(num(t.value)));if(!s.recountDate&&i.recount!==null)s.recountDate=today();save();const d=$("dx"+i.id);if(d&&showDiff)d.innerHTML=dx(i);prog()}
+ else if(t.dataset.set){const k=t.dataset.set;if(k==="name"&&t.value.trim())s.name=t.value.trim();else if(k==="low")s.low=Math.max(0,Math.round(num(t.value)));else if(k==="sections")s.sections=t.value.split(",").map(x=>x.trim()).filter(Boolean);else if(k==="pin"){if(t.value.length>=4){s.pin=hash(t.value);toast("PIN changed")}else if(t.value)alert("PIN must be at least 4 digits.");t.value=""}else s[k]=t.value;save();$("hT").textContent=s.name;toast("Saved")}
+ else if(t.id==="shopSel"){DB.cur=t.value;save();render()}
+ else if(t.id==="impF"&&t.files[0]){const r=new FileReader();r.onload=()=>importItems(r.result);r.readAsText(t.files[0])}
+ else if(t.id==="resF"&&t.files[0])restore(t.files[0])};
+function restore(f){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.shops||typeof d.shops!=="object")throw 0;if(confirm("Replace ALL current data with this backup?")){DB=d;if(!DB.cur||!DB.shops[DB.cur])DB.cur=Object.keys(DB.shops)[0]||null;save();mode="keeper";$("dSetup").close();render();toast("Restored")}}catch(x){alert("That is not a valid backup file.")}};r.readAsText(f)}
+$("sFile").onchange=e=>{if(e.target.files[0])restore(e.target.files[0])};
+$("sOk").onclick=()=>{const n=$("sName").value.trim(),p=$("sPin").value;if(!n)return alert("Type the shop name.");if(p.length<4)return alert("PIN must be at least 4 digits.");const s=newShop(n,p);DB.shops[s.id]=s;DB.cur=s.id;mode="owner";tab="items";save();$("dSetup").close();render()};
+$("sCancel").onclick=()=>$("dSetup").close();$("dSetup").addEventListener("cancel",e=>{if(!DB.cur)e.preventDefault()});
+$("modeBtn").onclick=()=>{if(!DB.cur)return;if(mode==="owner"){mode="keeper";tab="sell";render()}else askPin(()=>{mode="owner";tab=shop().items.length?"sell":"items";render()})};
+$("pCancel").onclick=()=>$("dPin").close();$("pOk").onclick=()=>{if(hash($("pinIn").value)===shop().pin){$("dPin").close();pinCb&&pinCb()}else{$("pinIn").value="";alert("Wrong PIN.")}};
+$("pinIn").onkeydown=e=>{if(e.key==="Enter")$("pOk").click()};
+$("rSeg").onclick=e=>{const b=e.target.closest("[data-ty]");if(b){rec.type=b.dataset.ty;recUI()}};
+$("rMinus").onclick=()=>{$("rQty").value=Math.max(1,Math.round(num($("rQty").value))-1);recUI()};$("rPlus").onclick=()=>{$("rQty").value=Math.round(num($("rQty").value))+1;recUI()};
+$("rQty").oninput=recUI;$("rPrice").oninput=recUI;$("rCancel").onclick=()=>$("dRec").close();
+$("rOk").onclick=()=>{const s=shop(),i=s.items.find(x=>x.id===rec.id),q=Math.round(num($("rQty").value));if(q<1)return alert("Quantity must be 1 or more.");
+ if(rec.type!==T.REC&&q>bal(i)&&!confirm("Only "+bal(i)+" in stock. Record "+q+" anyway?"))return;
+ s.moves.push({id:uid(),date:today(),ts:Date.now(),item:i.id,itemName:i.name,type:rec.type,qty:q,price:rec.type===T.SOLD?num($("rPrice").value):null,note:$("rNote").value.trim()});
+ save();$("dRec").close();render();toast("Recorded: "+rec.type+" x "+q)};
+$("iCancel").onclick=()=>$("dItem").close();$("iSave").onclick=()=>saveItem(false);$("iNext").onclick=()=>saveItem(true);
+$("iDel").onclick=()=>{const s=shop(),n=s.moves.filter(m=>m.item===editId).length;if(confirm("Delete this item"+(n?" and its "+n+" recorded movements":"")+"?")){s.items=s.items.filter(x=>x.id!==editId);s.moves=s.moves.filter(m=>m.item!==editId);save();$("dItem").close();render()}};
+$("helpBtn").onclick=()=>{$("helpTxt").innerHTML=mode==="owner"?"<b>Owner</b><br>1. Items: add every item with opening count, cost, price (tap + then 'Save and add next').<br>2. The shopkeeper records Sold, Received, Used/Own use and Damaged/Expired on the Sell tab, and does a cash-up each evening on the Today tab.<br>3. Count: at stocktake type the recount. Reports shows shortage, cash-up differences and problems.<br>4. Data: export to Excel, back up, or start the next period."+" Back up often.":"<b>Shopkeeper</b><br>1. Tap an item on the Sell tab.<br>2. Choose what happened: Sold, Received (new stock), Used/Own use, or Damaged/Expired.<br>3. Enter the quantity and tap Record. Made a mistake? Today tab, tap Undo.<br>4. Every evening: Today tab, type cash, mobile money and anything paid out, then Save cash-up.";$("dHelp").showModal()};
+$("hClose").onclick=()=>$("dHelp").close();
+load();render();$("warn").classList.toggle("hide",okStore);
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
